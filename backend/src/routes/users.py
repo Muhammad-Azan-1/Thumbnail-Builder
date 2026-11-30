@@ -35,7 +35,7 @@ async def register_user(request : Request, response: Response, user_data : UserR
 
 
 @router.post("/verify-email" , response_model=ApiResponse)
-@limiter.limit("1/minute", key_func=get_remote_address)
+@limiter.limit("2/minute", key_func=get_remote_address)
 async def verify_email(request: Request, response: Response, verification_data: EmailVerificationRequest, session: AsyncSession = Depends(get_async_session)):
     """
     Verify a user's email using the provided verification token and OTP.
@@ -50,7 +50,7 @@ async def verify_email(request: Request, response: Response, verification_data: 
 
 
 @router.post("/login" , response_model=ApiResponse[LoginUserResponse])
-@limiter.limit("2/minute", key_func=get_remote_address)
+@limiter.limit("10/minute", key_func=get_remote_address)
 async def login(request: Request, user_data : UserLoginRequest ,  response: Response , session : AsyncSession = Depends(get_async_session)):
 
     result = await AuthService.login_user(user_data , session)
@@ -159,9 +159,6 @@ async def refresh_access_token(request: Request, response : Response , refresh_t
         data={'access_token' : result['access_token']}
                       
         )         
-
-
-
 
     
 @router.post('/forgot-password-verfication' , response_model=ApiResponse)

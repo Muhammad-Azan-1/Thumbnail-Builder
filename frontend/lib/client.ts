@@ -1,5 +1,6 @@
 
 import {createRateLimitError} from './rateLimit'
+import { saveRateLimitCooldown } from './cooldown-storage'
 import { endSession , refreshAccessToken } from './refreshAccessToken'
 
 
@@ -9,7 +10,7 @@ export async function FETCH_API_METHOD<T>(basePath: string, endpoint: string, op
     try {
 
         const headers = new Headers(options?.headers)
-        // setting content type 
+        // setting content type
         if (!headers.has("Content-Type") && !(options?.body instanceof FormData)) {
             headers.set("Content-Type", "application/json")
         }
@@ -31,16 +32,16 @@ export async function FETCH_API_METHOD<T>(basePath: string, endpoint: string, op
             const errorData =  await response.json();
 
             if(errorData.name == 'INVALID_ACCESS_TOKEN'){
-              
+
             const refreshed = await refreshAccessToken(); // re generating new acess token from refresh token
 
-            if (refreshed == 'refreshed') { // if access and refresh tokens are generated 
-            
+            if (refreshed == 'refreshed') { // if access and refresh tokens are generated
+
                 response = await fetch(url, requestOptions); // again calling the API which get blocke due to acess token
 
               }else{  // if refresh token is also invalid
-             
-                await endSession() // empty user redux auth state , logged them out ,  send them to login page                       
+
+                await endSession() // empty user redux auth state , logged them out ,  send them to login page
                throw new Error("Your session expired. Please log in again.");
               }
 
@@ -48,14 +49,20 @@ export async function FETCH_API_METHOD<T>(basePath: string, endpoint: string, op
               //* for all other 401 errors
                 throw new Error(errorData.message ?? "Request failed"); // This message is displayed by the frontend.
             }
-          
-        
+
+
         }
 
 
         if (!response.ok && response.status === 429) {
             console.log("429 error received")
-            throw createRateLimitError(response);
+            const rateLimitError = createRateLimitError(response);
+            saveRateLimitCooldown(
+                rateLimitError.scope,
+                rateLimitError.action,
+                rateLimitError.retryAfterExpiresAt,
+            );
+            throw rateLimitError;
         }
 
 
@@ -64,10 +71,9 @@ export async function FETCH_API_METHOD<T>(basePath: string, endpoint: string, op
             const errorData = await response.json();
             throw new Error(errorData.message ?? "Request failed"); // This message is displayed by the frontend.
         }
-  
         const result = await response.json();
         return result.data as T;
-        
+
       } catch (error: unknown) {
         // 3. ALWAYS re-throw the error! Do not 'return' inside catch!
         throw error instanceof Error ? error : new Error(String(error));
@@ -77,4 +83,4 @@ export async function FETCH_API_METHOD<T>(basePath: string, endpoint: string, op
 
 
 
-  
+

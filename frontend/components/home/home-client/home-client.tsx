@@ -22,12 +22,10 @@ export default function HomeClient() {
 
   const queryClient = useQueryClient()
 
-
-
   //* local states
   const [isGenerating, setIsGenerating] = useState(false);
   const [resultStyles, setResultStyles] = useState<StyleId[]>([]); 
-  const [jobId, setJobId] = useState<string | null>(() => typeof window !== "undefined" ? sessionStorage.getItem("jobId"): null);
+  const [jobId, setJobId] = useState<string | null>(() => typeof window !== "undefined" ? sessionStorage.getItem("jobId") : "bb49fe3a-d608-4c53-96f6-0c4b1a87df7e");
   const [generationError, setGenerationError] = useState<string>('')
 
   const [isDeleting, setIsDeleting] = useState(false);
@@ -173,17 +171,20 @@ async function handleRetry(styleId: string) :  Promise<void>  {
         setGenerationError("");
         setIsGenerating(true);                                                                                                                                               
                                                                                                                                                                              
-        const response = await retryFailedThumbnailsAsync(failed.id);                                                                                                        
+                                                                                                            
 
         // Mark the thumbnail as generating only after the API accepts the retry.
         queryClient.setQueryData(["thumbnails", jobId], (old: any) => ({
           ...old,
+          status : "processing",
           thumbnails: (old?.thumbnails || []).map((thumbnail: any) =>
             thumbnail.job_id === jobId && thumbnail.id === failed.id
               ? { ...thumbnail, status: "generating", error_message: undefined }
               : thumbnail,
           ),
         }));
+
+        const response = await retryFailedThumbnailsAsync(failed.id);  
                                                                                                                                                                              
         startThumbnailJobStream({                                                                                                                                            
           jobId,                                                                                                                                   
@@ -220,17 +221,30 @@ async function handleRetryAll() : Promise<void> {
     setGenerationError("");
     setIsGenerating(true)
 
-    const response = await retryAllFailedThumbnailsAsync(jobId)
+    
 
     // Mark failed thumbnails as generating only after the API accepts the retry.
     queryClient.setQueryData(["thumbnails", jobId], (old: any) => ({
       ...old,
+      status : "processing",
       thumbnails: (old?.thumbnails || []).map((thumbnail: any) =>
         thumbnail.job_id === jobId && thumbnail.status === "failed"
           ? { ...thumbnail, status: "generating", error_message: undefined }
           : thumbnail,
       ),
     }));
+
+    const response = await retryAllFailedThumbnailsAsync(jobId)
+
+    console.log("==================")
+    console.log("==================")
+    console.log("==================")
+    console.log("==================")
+    console.log("response" , response)
+    console.log("==================")
+    console.log("==================")
+    console.log("==================")
+    console.log("==================")
 
     startThumbnailJobStream({
       jobId,

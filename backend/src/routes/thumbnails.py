@@ -170,7 +170,7 @@ async def get_thumbnails(request : Request, response: Response, job_id: str, ses
 
 # if any thumbnail got failed and user wants to re-generate it
 @router.post('/retry/thumbnail/{thumbnail_id}' , response_model=ApiResponse[RetryThumbnailResponse])
-@limiter.limit("5/hour")
+@limiter.limit("1000/hour")
 async def retry_thumbnail_generation(request: Request, response: Response, thumbnail_id : str  ,session :  AsyncSession = Depends(get_async_session),curr_user: User = Depends(get_current_user)):
     logger.info(f"rety thumbnail route hit for thumbnail id : {thumbnail_id}")
     thumbnail = (await session.exec(
@@ -216,7 +216,7 @@ async def retry_thumbnail_generation(request: Request, response: Response, thumb
     
 # if multiple thumbnail fails and user wants to batch generate
 @router.post('/retry/job/{job_id}' , response_model=ApiResponse[list[RetryThumbnailResponse]])
-@limiter.limit("2/hour")
+@limiter.limit("1000/hour")
 async def retry_job_thumbnails(request: Request, response: Response, job_id : str  ,session :  AsyncSession = Depends(get_async_session), curr_user: User = Depends(get_current_user)):
 
     job = (await session.exec(

@@ -18,7 +18,7 @@ export default function CooldownTimer({
 
   console.log("Function Cool Down Timer Get Called")
   // Fetch active cooldown records saved by the backend.
-  const {data: cooldowns = EMPTY_COOLDOWNS,isError: isCooldownStatusError, error: cooldownStatusError,} = useCooldown();
+  const {data : cooldowns = EMPTY_COOLDOWNS , isError: isCooldownStatusError, error: cooldownStatusError,} = useCooldown();
 
   console.log(cooldowns , "DATA")
   // Read the current time on each render to avoid using a stale time when a cooldown starts.

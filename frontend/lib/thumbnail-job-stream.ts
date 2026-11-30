@@ -33,7 +33,8 @@ export function startThumbnailJobStream({
     onJobComplete: (data: JobCompletedPayload) => {
       queryClient.setQueryData<JobResponse>(["thumbnails", jobId], (old) => {
         if (!old) return old;
-
+        //* when we receive the last response from the SSE API we update the cache data
+        //* to include the job details for that thumbnails data
         return {
           ...old,
           status: data.status,
@@ -42,6 +43,8 @@ export function startThumbnailJobStream({
       });
       onComplete?.(data);
     },
+
+
     onFailed: (error: FailedPayload) => {
       onFailed?.(error);
     },
