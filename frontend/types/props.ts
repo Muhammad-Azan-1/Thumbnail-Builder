@@ -1,6 +1,16 @@
-
-
 import { JobQueryData } from "./job";
+import type { CooldownTimerState } from './rateLimit'
+
+export type ThumbnailCooldownKey = "retrySingle" | "retryAll" | "deleteSingle" | "deleteAll";
+export type ThumbnailCooldowns = Record<ThumbnailCooldownKey, CooldownTimerState>;
+export type ThumbnailRateLimitErrors = Partial<
+  Record<ThumbnailCooldownKey, { retryAfterExpiresAt: number | undefined }>
+>;
+
+
+
+
+
 export type StyleId =
   | "bold_dramatic"
   | "clean_minimal"
@@ -29,15 +39,20 @@ export interface ThumbnailBuilderProps {
   onJobCreated: (jobId: string) => void;
   onFailedOrSucess: (error?: string) => void;
   isGenerating: boolean;
+  // isRateLimited: boolean;
+  // rateLimitSecondsRemaining: number | null;
   data?: JobQueryData
 }
-
 
 export interface ThumbnailResultsProps {
   isGenerating: boolean;
   isDeleting?: boolean;
   resultStyles: StyleId[];
   generationError: string;
+  cooldowns: ThumbnailCooldowns;
+  showCooldownMessage: boolean;
+  cooldownSecondsRemaining: number;
+
   onRetry?: (styleId: string) => void;
   onRetryAll?: () => void;
   onDelete?: (thumbnailId: string, styleId?: string) => void;
